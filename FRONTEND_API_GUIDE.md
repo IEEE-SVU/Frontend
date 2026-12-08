@@ -131,7 +131,7 @@ export default async function SponsorsSection() {
 
 | File | What It Covers |
 | :--- | :--- |
-| `services/auth.service.ts` | Sign up, sign in, sign out, password reset, current session, `getMyAccessContext()` |
+| `services/auth.service.ts` | Sign up, sign in, sign out, email confirmation/resend (`/auth/confirm`), password reset, current session, `getMyAccessContext()` |
 | `services/profiles.service.ts` | Own profile read/edit, staff directory view/edit, Super Admin `setUserRole()` |
 | `services/events.service.ts` | Published & admin events, event registrations, check-in attendance, `event_admin_stats` |
 | `services/committees.service.ts` | Public committees list (including open recruitment filter) & admin CRUD |

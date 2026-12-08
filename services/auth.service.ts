@@ -1,4 +1,4 @@
-import type { Session, User } from "@supabase/supabase-js";
+import type { EmailOtpType, Session, User } from "@supabase/supabase-js";
 import {
   fail,
   ok,
@@ -141,6 +141,85 @@ export async function requestPasswordReset(
   }
 
   return ok(true);
+}
+
+/**
+ * Resends the account confirmation email for an unverified signup.
+ *
+ * @access Public
+ * @param email - Email address used during sign-up.
+ * @param emailRedirectTo - Optional redirect URL (e.g. `${origin}/auth/confirm?next=/`).
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns `true` if the resend request succeeded.
+ */
+export async function resendConfirmationEmail(
+  email: string,
+  emailRedirectTo?: string,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<true>> {
+  const supabase = resolveClient(client);
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: email.trim(),
+    options: emailRedirectTo ? { emailRedirectTo } : undefined,
+  });
+
+  if (error) {
+    return fail(error, "Failed to resend confirmation email.");
+  }
+
+  return ok(true);
+}
+
+/**
+ * Exchanges a PKCE auth `?code=` query parameter (from signup confirmation or
+ * password recovery emails) for an active Supabase session.
+ *
+ * @access Public (one-time PKCE auth code)
+ * @param code - Authorization code from the redirect URL.
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns Activated user and session.
+ */
+export async function exchangeAuthCode(
+  code: string,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<AuthSessionData>> {
+  const supabase = resolveClient(client);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+
+  if (error) {
+    return fail(error, "Confirmation link is invalid or has expired.");
+  }
+
+  return ok({ user: data.user, session: data.session });
+}
+
+/**
+ * Verifies an email `token_hash` link (signup confirmation, recovery, magic link,
+ * or email change). Works across different devices and browsers.
+ *
+ * @access Public (one-time email token hash)
+ * @param tokenHash - The `token_hash` query parameter from the Supabase email link.
+ * @param type - Supabase `EmailOtpType` (`signup | email | recovery | invite | magiclink | email_change`).
+ * @param client - Optional Supabase client (defaults to browser client).
+ * @returns Verified user and session.
+ */
+export async function verifyEmailToken(
+  tokenHash: string,
+  type: EmailOtpType,
+  client?: TypedSupabaseClient
+): Promise<ServiceResult<AuthSessionData>> {
+  const supabase = resolveClient(client);
+  const { data, error } = await supabase.auth.verifyOtp({
+    token_hash: tokenHash,
+    type,
+  });
+
+  if (error) {
+    return fail(error, "Verification link is invalid or has expired.");
+  }
+
+  return ok({ user: data.user, session: data.session });
 }
 
 /**
